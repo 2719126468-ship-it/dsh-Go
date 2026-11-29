@@ -138,11 +138,16 @@ function internalModules() {
 }
 """
         with tempfile.TemporaryDirectory() as prefix:
-            target = os.path.join(prefix, "node_modules", "@deepseek-ai", "dsh-app-boot", "lib", "index.js")
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            with open(target, "w", encoding="utf-8") as f:
-                f.write(source)
-            os.chmod(target, 0o750)
+            relative_paths = (
+                os.path.join("node_modules", "@deepseek-ai", "dsh-app-boot", "lib", "index.js"),
+                os.path.join("node_modules", "@deepseek-ai", "dsh-app-boot", "lib", "worker", "profile-resolution-bootstrap.js"),
+            )
+            targets = [os.path.join(prefix, relative) for relative in relative_paths]
+            for target in targets:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with open(target, "w", encoding="utf-8") as f:
+                    f.write(source)
+                os.chmod(target, 0o750)
 
             def run():
                 return subprocess.run(
@@ -153,16 +158,20 @@ function internalModules() {
 
             first = run()
             self.assertEqual(first.returncode, 0, first.stdout)
-            with open(target, encoding="utf-8") as f:
-                patched = f.read()
-            self.assertIn("requireInternal", patched)
-            self.assertEqual(os.stat(target).st_mode & 0o777, 0o750)
+            patched_by_path = {}
+            for target in targets:
+                with open(target, encoding="utf-8") as f:
+                    patched = f.read()
+                self.assertIn("requireInternal", patched, target)
+                self.assertEqual(os.stat(target).st_mode & 0o777, 0o750, target)
+                patched_by_path[target] = patched
 
             second = run()
             self.assertEqual(second.returncode, 0, second.stdout)
             self.assertIn("already patched", second.stdout)
-            with open(target, encoding="utf-8") as f:
-                self.assertEqual(f.read(), patched)
+            for target in targets:
+                with open(target, encoding="utf-8") as f:
+                    self.assertEqual(f.read(), patched_by_path[target], target)
 
     def test_overlay_launcher_flags_are_abi_specific(self):
         with tempfile.TemporaryDirectory() as temp:
