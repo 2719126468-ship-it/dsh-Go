@@ -386,24 +386,39 @@ def patch_arm32_internal_modules_text(source):
 
 
 def cmd_patch_arm32_internals(args):
-    path = os.path.join(args.prefix, "node_modules/@deepseek-ai/dsh-app-boot/lib/index.js")
-    if not os.path.isfile(path):
-        sys.exit("missing dsh-app-boot bundle: " + path)
-    with open(path, encoding="utf-8") as f:
-        original = f.read()
-    try:
-        patched = patch_arm32_internal_modules_text(original)
-    except ValueError as error:
-        sys.exit("ARM32 internal-loader fallback patch refused: " + str(error))
-    if patched == original:
-        print("ARM32 internal-loader fallback already patched")
-        return
-    tmp = path + ".arm32-fallback"
-    with open(tmp, "w", encoding="utf-8", newline="") as f:
-        f.write(patched)
-    os.chmod(tmp, os.stat(path).st_mode & 0o777)
-    os.replace(tmp, path)
-    print("patched ARM32 dsh-app-boot internalModules() to use --expose-internals first")
+    root = os.path.join(args.prefix, "node_modules", "@deepseek-ai", "dsh-app-boot", "lib")
+    paths = [
+        os.path.join(root, "index.js"),
+        os.path.join(root, "worker", "profile-resolution-bootstrap.js"),
+    ]
+    # Validate and transform every entry point before writing any of them. The worker
+    # bootstrap contains its own bundled resolver copy and must receive the same fallback.
+    prepared = []
+    for path in paths:
+        if not os.path.isfile(path):
+            sys.exit("missing dsh-app-boot bundle: " + path)
+        with open(path, encoding="utf-8") as f:
+            original = f.read()
+        try:
+            patched = patch_arm32_internal_modules_text(original)
+        except ValueError as error:
+            sys.exit("ARM32 internal-loader fallback patch refused for " + path + ": " + str(error))
+        prepared.append((path, original, patched))
+
+    changed = False
+    for path, original, patched in prepared:
+        if patched == original:
+            print("ARM32 internal-loader fallback already patched: " + path)
+            continue
+        tmp = path + ".arm32-fallback"
+        with open(tmp, "w", encoding="utf-8", newline="") as f:
+            f.write(patched)
+        os.chmod(tmp, os.stat(path).st_mode & 0o777)
+        os.replace(tmp, path)
+        changed = True
+        print("patched ARM32 dsh-app-boot internalModules() to use --expose-internals first: " + path)
+    if not changed:
+        print("all dsh-app-boot internal-loader entry points already patched")
 
 
 def cmd_patch_dsh(args):
