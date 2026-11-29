@@ -260,6 +260,11 @@ jobs:
           for plugin in examples/plugins/dsh-go-example-*/; do
             (cd "$plugin" && npm test && npm run check)
           done
+      - name: Exercise ARM32 app-boot fallback in both pinned entry points
+        run: |
+          python3 -I runtime/lib/rtbuild.py patch-arm32-internals --prefix "$DSH_PREFIX"
+          node --check "$DSH_PREFIX/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js"
+          node --check "$DSH_PREFIX/node_modules/@deepseek-ai/dsh-app-boot/lib/worker/profile-resolution-bootstrap.js"
       - name: Route guard and native bridge against a real host
         run: |
           bash runtime/tests/run-guard-tests.sh "$DSH_PREFIX" --guard bridge
