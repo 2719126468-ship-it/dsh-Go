@@ -48,6 +48,9 @@ class SecureHostedLinkStore implements HostedLinkStore {
 
 final hostedLinkStoreProvider = Provider<HostedLinkStore>((ref) => const SecureHostedLinkStore());
 
+/// Clock used when pruning expired hosted links; overridable for deterministic tests.
+final hostedLinksClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 final hostedShareClientProvider = Provider<HostedShareClient>((ref) {
   final client = HostedShareClient();
   ref.onDispose(client.close);
@@ -107,7 +110,7 @@ class HostedLinksController extends Notifier<HostedLinksState> {
   Future<void> _load() async {
     final saved = await ref.read(hostedLinkStoreProvider).load();
     if (!ref.mounted) return;
-    final cutoff = DateTime.now().subtract(keepExpired);
+    final cutoff = ref.read(hostedLinksClockProvider)().subtract(keepExpired);
     final links = [
       for (final l in saved)
         if (l.expiresAt == null || l.expiresAt!.isAfter(cutoff)) l,
