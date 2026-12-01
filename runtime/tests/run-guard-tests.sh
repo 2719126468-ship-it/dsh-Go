@@ -5,7 +5,7 @@
 # runtime/tests/route-guard.mjs. Never touches ~/.dsh.
 #
 #   runtime/tests/run-guard-tests.sh <dsh-prefix> [--port N] [--no-bridge] [--guard patched|bridge|none]
-#                                    [--expect-unguarded]
+#                                    [--expect-unguarded] [--expose-internals]
 #
 # <dsh-prefix> is an `npm --prefix` tree such as runtime/.work/x86_64/dsh-prefix after
 # `rtbuild.py patch-dsh` (build-runtime.sh patches it in place).
@@ -13,12 +13,13 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUNTIME="$(dirname "$HERE")"
 PREFIX="$(cd "${1:?usage: run-guard-tests.sh <dsh-prefix> [--port N] [--no-bridge] [--expect-unguarded]}" && pwd)"; shift
-PORT=38181 BRIDGE=1 TITLE_TESTS=1 EXTRA=()
+PORT=38181 BRIDGE=1 TITLE_TESTS=1 EXPOSE_INTERNALS=0 EXTRA=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) PORT="$2"; shift 2 ;;
     --no-bridge) BRIDGE=0; shift ;;
     --expect-unguarded) TITLE_TESTS=0; EXTRA+=(--expect-unguarded); shift ;;
+    --expose-internals) EXPOSE_INTERNALS=1; shift ;;
     --guard) [[ "$2" == patched ]] || TITLE_TESTS=0; EXTRA+=(--guard "$2"); shift 2 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
@@ -45,9 +46,11 @@ if [[ "$BRIDGE" == 1 ]]; then
 fi
 
 LOG="$TMP/dsh-web.log"
+NODE_FLAGS=()
+if [[ "$EXPOSE_INTERNALS" == 1 ]]; then NODE_FLAGS+=(--expose-internals); fi
 env -i PATH="$(dirname "$NODE"):/usr/bin:/bin" HOME="$TMP/home" DSH_HOME="$TMP/home/.dsh" LANG=C.UTF-8 TZ="${TZ:-Asia/Shanghai}" \
   DEEPSEEK_API_KEY=sk-dsh-app-guard-test-not-a-real-key UV_USE_IO_URING=0 \
-  "$NODE" --expose-internals "$PREFIX/node_modules/@deepseek-ai/dsh/lib/bin.js" web "${PATCHES[@]}" \
+  "$NODE" "${NODE_FLAGS[@]}" "$PREFIX/node_modules/@deepseek-ai/dsh/lib/bin.js" web "${PATCHES[@]}" \
   --host 127.0.0.1 --port "$PORT" --no-open > "$LOG" 2>&1 &
 DSH_PID=$!
 token=""
