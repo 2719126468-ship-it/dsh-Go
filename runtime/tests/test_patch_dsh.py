@@ -189,13 +189,38 @@ function internalModules() {
                 rtbuild.DIRECT_SRC = direct_dir
                 arm32 = rtbuild.overlay_entries({}, "armeabi-v7a")
                 arm64 = rtbuild.overlay_entries({}, "arm64-v8a")
+                x64 = rtbuild.overlay_entries({}, "x86_64")
             finally:
                 rtbuild.BOOT_CACHE_SRC = old_boot_cache
                 rtbuild.DIRECT_SRC = old_direct_dir
         arm32_shim = arm32["usr/local/bin/dsh"].data.decode()
         arm64_shim = arm64["usr/local/bin/dsh"].data.decode()
-        self.assertIn("exec /opt/node/bin/node --expose-internals", arm32_shim)
-        self.assertNotIn("exec /opt/node/bin/node --expose-internals", arm64_shim)
+        x64_shim = x64["usr/local/bin/dsh"].data.decode()
+
+        def node_invocations(shim):
+            return [
+                line.strip()
+                for line in shim.splitlines()
+                if line.strip().startswith("exec /opt/node/bin/node")
+            ]
+
+        arm32_execs = node_invocations(arm32_shim)
+        self.assertEqual(len(arm32_execs), 2)
+        self.assertTrue(
+            all(line.startswith("exec /opt/node/bin/node --expose-internals ") for line in arm32_execs),
+            arm32_execs,
+        )
+        for shim in (arm64_shim, x64_shim):
+            execs = node_invocations(shim)
+            self.assertEqual(len(execs), 2)
+            self.assertTrue(
+                all(
+                    line.startswith("exec /opt/node/bin/node ")
+                    and not line.startswith("exec /opt/node/bin/node --expose-internals")
+                    for line in execs
+                ),
+                execs,
+            )
 
     def test_parse_hunks(self):
         files = rtbuild.parse_unified_diff(DIFF)
