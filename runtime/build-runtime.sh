@@ -66,7 +66,7 @@ UBUNTU_OFFICIAL="https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release"
 NODE_MIRROR="https://npmmirror.com/mirrors/node"
 NPM_REGISTRY="https://registry.npmmirror.com"
 TERMUX_REPO="https://packages.termux.dev/apt/termux-main"
-# Immutable mirror fallback for packages pruned from the primary pool; every .deb is still SHA-256 pinned.
+# Secondary mirror fallback for packages pruned from the primary pool; every .deb remains SHA-256 pinned.
 TERMUX_REPO_FALLBACK="https://mirrors.aliyun.com/termux/termux-packages-24"
 UBUNTU_ARCHIVE_AMD64="https://archive.ubuntu.com/ubuntu"        # InRelease verified with gpgv
 UBUNTU_ARCHIVE_ARM64="https://ports.ubuntu.com/ubuntu-ports"
