@@ -43,7 +43,7 @@ PY=(python3 -I "$HERE/lib/rtbuild.py")
 RUNTIME_REVISION="${RUNTIME_REVISION:-r18}"  # Android 8.1 Bionic Node 24 for ARM32 PRoot engine
 DSH_VERSION="${DSH_VERSION:-0.2.1-rc.4}"
 NODE_VERSION="${NODE_VERSION:-24.22.1}"
-TERMUX_ARM_NODE_VERSION="${TERMUX_ARM_NODE_VERSION:-24.22.3}"
+TERMUX_ARM_NODE_VERSION="${TERMUX_ARM_NODE_VERSION:-24.23.0}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.
 PNPM_VERSION="${PNPM_VERSION:-11.28.5}"
 # dist.integrity of pnpm-$PNPM_VERSION.tgz, identical on registry.npmjs.org and npmmirror
@@ -68,6 +68,8 @@ NPM_REGISTRY="https://registry.npmmirror.com"
 TERMUX_REPO="https://packages.termux.dev/apt/termux-main"
 # Secondary mirror fallback for packages pruned from the primary pool; every .deb remains SHA-256 pinned.
 TERMUX_REPO_FALLBACK="https://mirrors.aliyun.com/termux/termux-packages-24"
+# SAU mirror still retains the exact pinned PRoot 5.1.107.102 ARM packages.
+TERMUX_REPO_FALLBACK_2="https://mirrors.sau.edu.cn/termux/apt/termux-main"
 UBUNTU_ARCHIVE_AMD64="https://archive.ubuntu.com/ubuntu"        # InRelease verified with gpgv
 UBUNTU_ARCHIVE_ARM64="https://ports.ubuntu.com/ubuntu-ports"
 UBUNTU_DEB_FALLBACK="https://launchpad.net/ubuntu/+archive/primary/+files"
@@ -126,7 +128,7 @@ fetch() {
   if [[ -n "$want" && -n "$RUNTIME_INPUT_STORE_URL" ]]; then
     retained="${RUNTIME_INPUT_STORE_URL%/}/sha256-$want"
   fi
-  for candidate in "$url" "${4:-}" "$retained"; do
+  for candidate in "$url" "${@:4}" "$retained"; do
     [[ -n "$candidate" ]] || continue
     log "download $candidate"
     if curl -fL --retry 3 --retry-delay 2 --connect-timeout 20 -sS -o "$dest.part" "$candidate"; then
@@ -247,7 +249,7 @@ termux_deb() {  # $1 = package, $2 = version, $3 = termux arch; echoes path
     [[ -n "$rec" ]] || die "Termux index no longer has $pkg $ver for $arch (bump the pin in build-runtime.sh)"
     file="$(sed -n 's/^Filename: //p' <<<"$rec")"; pin="$(sed -n 's/^SHA256: //p' <<<"$rec")"
   fi
-  fetch "$TERMUX_REPO/$file" "$dest" "$pin" "$TERMUX_REPO_FALLBACK/$file"
+  fetch "$TERMUX_REPO/$file" "$dest" "$pin" "$TERMUX_REPO_FALLBACK/$file" "$TERMUX_REPO_FALLBACK_2/$file"
   printf '%s' "$dest"
 }
 
