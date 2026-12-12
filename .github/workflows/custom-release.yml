@@ -201,7 +201,7 @@ jobs:
 
       - name: 打包 arm32
         working-directory: .
-        run: tooling/build-apk.sh -f arm32 ${VERSION:+--build-name "$VERSION"}
+        run: bash tooling/build-apk.sh -f arm32 ${VERSION:+--build-name "$VERSION"}
         env:
           VERSION: ${{ inputs.version }}
           DSH_SKIP_TAWCROOT: '1'
@@ -289,7 +289,7 @@ jobs:
             echo "破甲预设 + 实用技能 + dsh-our-free-model + 三套皮肤 + 固定签名（v1/v2/v3）。"
             echo
             echo "- arm64：Android 8+ 64 位，含本机 Linux 引擎"
-            echo "- arm32：Android 8.1+ 32 位 ARM，本机 Ubuntu armhf + Termux/Bionic Node 24.22.3"
+            echo "- arm32：Android 8.1+ 32 位 ARM，本机 Ubuntu armhf + Termux/Bionic Node 24.23.0"
             echo
             echo "证书 SHA-256：2501e25fc25fd73baaf3870db4885e486136c175fc739831edfe1fb2a1bc3444"
           } > notes.md

@@ -188,7 +188,7 @@ DSH Go 提供聊天界面、本机运行环境和远程连接，是基于 [DeepS
 
 ## 安装
 
-安装要求为 Android 8.0（API 26）及以上。**arm32** 包适用于 Android 8.1（API 27）及以上的 32 位 ARM 手机，内置 Ubuntu armhf Linux 用户空间与 Termux/Bionic Node.js 24.22.3（Android API 24+）；**arm64** 适用于常见 64 位手机，x86_64 设备和模拟器使用 x64。ARM32 不包含仅提供 glibc 原生扩展的可选 npm 插件。源代码仍保留 `portable` flavor，供只需要远程主机的精简构建使用。
+安装要求为 Android 8.0（API 26）及以上。**arm32** 包适用于 Android 8.1（API 27）及以上的 32 位 ARM 手机，内置 Ubuntu armhf Linux 用户空间与 Termux/Bionic Node.js 24.23.0（Android API 24+）；**arm64** 适用于常见 64 位手机，x86_64 设备和模拟器使用 x64。ARM32 不包含仅提供 glibc 原生扩展的可选 npm 插件。源代码仍保留 `portable` flavor，供只需要远程主机的精简构建使用。
 
 1. 从 [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) 或[官网下载页](https://go.dshtui.com/download)下载对应架构的 APK，并按系统提示允许该安装来源。
 2. 首次启动时，选择在本机安装运行环境，或连接远程主机。

@@ -40,10 +40,10 @@ LOCKS="$HERE/locks"
 PY=(python3 -I "$HERE/lib/rtbuild.py")
 
 # ---- pinned inputs (override via environment; pinned hashes then must be updated too) ----
-RUNTIME_REVISION="${RUNTIME_REVISION:-r17}"  # Android 8.1 Bionic Node 24 for ARM32 PRoot engine
+RUNTIME_REVISION="${RUNTIME_REVISION:-r18}"  # Android 8.1 Bionic Node 24 for ARM32 PRoot engine
 DSH_VERSION="${DSH_VERSION:-0.2.1-rc.4}"
 NODE_VERSION="${NODE_VERSION:-24.22.1}"
-TERMUX_ARM_NODE_VERSION="${TERMUX_ARM_NODE_VERSION:-24.22.3}"
+TERMUX_ARM_NODE_VERSION="${TERMUX_ARM_NODE_VERSION:-24.23.0}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.
 PNPM_VERSION="${PNPM_VERSION:-11.28.5}"
 # dist.integrity of pnpm-$PNPM_VERSION.tgz, identical on registry.npmjs.org and npmmirror
@@ -66,6 +66,10 @@ UBUNTU_OFFICIAL="https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release"
 NODE_MIRROR="https://npmmirror.com/mirrors/node"
 NPM_REGISTRY="https://registry.npmmirror.com"
 TERMUX_REPO="https://packages.termux.dev/apt/termux-main"
+# Secondary mirror fallback for packages pruned from the primary pool; every .deb remains SHA-256 pinned.
+TERMUX_REPO_FALLBACK="https://mirrors.aliyun.com/termux/termux-packages-24"
+# SAU mirror still retains the exact pinned PRoot 5.1.107.102 ARM packages.
+TERMUX_REPO_FALLBACK_2="https://mirrors.sau.edu.cn/termux/apt/termux-main"
 UBUNTU_ARCHIVE_AMD64="https://archive.ubuntu.com/ubuntu"        # InRelease verified with gpgv
 UBUNTU_ARCHIVE_ARM64="https://ports.ubuntu.com/ubuntu-ports"
 UBUNTU_DEB_FALLBACK="https://launchpad.net/ubuntu/+archive/primary/+files"
@@ -80,7 +84,7 @@ declare -A PIN=(
   [ubuntu-base-24.04.5-base-amd64.tar.gz]=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
   [node-v24.22.1-linux-arm64.tar.xz]=dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e
   [node-v24.22.1-linux-x64.tar.xz]=6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6
-  # 102 is the current Termux build; 98 left the pool, so its URL 404s.
+  # Keep 102 pinned for reproducibility; the primary pool may prune it, so the checksum-verified mirror fallback is intentional.
   [proot_5.1.107.102_aarch64.deb]=10a394b585c2fc2b2c8502544f4e5f1be581dc8bfff79e8ba62f16207423e030
   [proot_5.1.107.102_x86_64.deb]=2497064226c15971be8131c7facead94a06c225347796326a383c832dca57758
   [proot_5.1.107.102_arm.deb]=d6912a83e1a149b3403afc116109d2974b378af599599b0124a68b07b2ca0c78
@@ -124,7 +128,7 @@ fetch() {
   if [[ -n "$want" && -n "$RUNTIME_INPUT_STORE_URL" ]]; then
     retained="${RUNTIME_INPUT_STORE_URL%/}/sha256-$want"
   fi
-  for candidate in "$url" "${4:-}" "$retained"; do
+  for candidate in "$url" "${@:4}" "$retained"; do
     [[ -n "$candidate" ]] || continue
     log "download $candidate"
     if curl -fL --retry 3 --retry-delay 2 --connect-timeout 20 -sS -o "$dest.part" "$candidate"; then
@@ -245,7 +249,7 @@ termux_deb() {  # $1 = package, $2 = version, $3 = termux arch; echoes path
     [[ -n "$rec" ]] || die "Termux index no longer has $pkg $ver for $arch (bump the pin in build-runtime.sh)"
     file="$(sed -n 's/^Filename: //p' <<<"$rec")"; pin="$(sed -n 's/^SHA256: //p' <<<"$rec")"
   fi
-  fetch "$TERMUX_REPO/$file" "$dest" "$pin"
+  fetch "$TERMUX_REPO/$file" "$dest" "$pin" "$TERMUX_REPO_FALLBACK/$file" "$TERMUX_REPO_FALLBACK_2/$file"
   printf '%s' "$dest"
 }
 
@@ -540,6 +544,10 @@ PYEOF
   log "patching DSH (runtime/patches, pinned for $DSH_VERSION)"
   "${PY[@]}" patch-dsh --prefix "$prefix" --dsh-version "$DSH_VERSION" --patches "$HERE/patches" \
     --out "$work/dsh-patches.json" >&2
+  if [[ "$abi" == armeabi-v7a ]]; then
+    log "enabling ARM32 Node --expose-internals fallback for unsupported native addon platform"
+    "${PY[@]}" patch-arm32-internals --prefix "$prefix" >&2
+  fi
   local bridge="$HERE/bridge/dsh-go-bridge"
   local bridge_version
   bridge_version="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$bridge/package.json")"
