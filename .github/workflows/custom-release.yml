@@ -141,6 +141,7 @@ jobs:
         with:
           name: dsh-go-arm64
           path: app/build/app/outputs/flutter-apk/*.apk
+          retention-days: 3
           if-no-files-found: error
 
   arm32:
@@ -238,6 +239,7 @@ jobs:
         with:
           name: dsh-go-arm32
           path: app/build/app/outputs/flutter-apk/*.apk
+          retention-days: 3
           if-no-files-found: error
 
   bundle:
@@ -270,6 +272,7 @@ jobs:
         with:
           name: apks
           path: out/
+          retention-days: 3
       - name: 阻止不完整发布
         if: inputs.publish_release && (needs.arm64.result != 'success' || needs.arm32.result != 'success')
         run: echo "::warning::arm64 与 arm32 必须全部成功才允许发布；本次只保留已构建的 artifact。"
