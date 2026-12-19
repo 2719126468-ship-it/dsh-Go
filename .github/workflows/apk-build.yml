@@ -150,4 +150,4 @@ jobs:
           name: dsh-go-apk-${{ matrix.flavor }}-${{ inputs.mode || 'debug' }}
           path: ${{ steps.apk.outputs.apk }}
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
